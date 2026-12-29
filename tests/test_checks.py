@@ -88,3 +88,19 @@ def test_reply_cannot_touch_someone_elses_item():
 ])
 def test_reply_dates(text, expected):
     assert dates.resolve(text, "2026-12-29")[0] == expected
+
+
+def test_copied_person_must_be_said_to_be_copied(register):
+    body, failed = good(register, "Avery Stone")
+    assert failed(body.replace("I am copying Renee Okafor.", "Renee Okafor knows.")) == ["Fits an escalation"]
+
+
+@pytest.mark.parametrize("quote, ok", [
+    ("The groundwater report was sent", True),
+    ("The groundwater one was sent", False),
+    ("The groundwater addendum was sent", False),
+])
+def test_quote_that_fits_two_items_goes_to_a_person(quote, ok):
+    named = {"A": "Project Elm Groundwater report", "B": "Project Elm Groundwater addendum"}
+    update = {"item_id": "A", "kind": "sent", "promised_date": None, "quote": quote}
+    assert (checks.check_update(update, quote, {"A": "Groundwater report"}, "2026-12-29", named) == []) is ok

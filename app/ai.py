@@ -116,7 +116,7 @@ Rules:
 """
 
 
-def read_reply(reply, person_name, open_items, today):
+def read_reply(reply, person_name, open_items, today, all_items=()):
     schema = {
         "type": "object", "additionalProperties": False, "required": ["updates"],
         "properties": {"updates": {"type": "array", "maxItems": len(open_items), "items": {
@@ -132,9 +132,10 @@ def read_reply(reply, person_name, open_items, today):
              "open_items": [{"item_id": i["id"], "project": i["project"], "item": i["title"], "due": i["due"]}
                             for i in open_items], "reply": reply}
     answer = ask(READER, json.dumps(facts, ensure_ascii=False, indent=1), schema)
+    named = {i["id"]: f'{i["project"]} {i["title"]}' for i in [*open_items, *all_items]}
     titles, updates, seen = {i["id"]: i["title"] for i in open_items}, [], set()
     for update in answer.get("updates", []):
-        problems = checks.check_update(update, reply, titles, today)
+        problems = checks.check_update(update, reply, titles, today, named)
         if update["item_id"] in seen:
             problems.append("The AI gave two updates for this item.")
         seen.add(update["item_id"])

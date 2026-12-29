@@ -94,7 +94,7 @@ function start() {
 function drawSettings() {
   const s = state.settings;
   const today = h("input", { type: "date", value: s.today, required: true });
-  const between = h("input", { type: "number", min: 0, max: 365, value: s.days_between, required: true });
+  const between = h("input", { type: "number", min: 1, max: 365, value: s.days_between, required: true });
   const before = h("input", { type: "number", min: 1, max: 20, value: s.before_escalation, required: true });
   $("settings").replaceChildren(h("label", {}, "Today", today), h("label", {}, "Days between reminders", between),
     h("label", {}, "Reminders before escalation", before), h("button", { type: "submit" }, "Save settings"));

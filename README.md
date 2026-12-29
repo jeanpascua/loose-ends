@@ -117,5 +117,5 @@ The emails are scored by the app's own checks, so that row does not prove that t
 
 ## Built with
 
-- **AI tools:** Claude Code (planning, code, tests and this text), Codex (code review), and `qwen3.8:27b` through Ollama, which is the model in the app.
+- **AI tools:** Claude Code (planning, code, tests and this text), Codex (code review and a second opinion on which project to choose), and `qwen3.8:27b` through Ollama, which is the model in the app.
 - **Ready-made code:** FastAPI, Uvicorn, openpyxl, python-multipart, uv, pytest, promptfoo and Playwright. The Barlow font loads from Google Fonts.

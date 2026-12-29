@@ -126,6 +126,8 @@ def check_email(subject, body, person, items, settings, everyone):
     if stage == "escalate":
         if person["cc"] and flat(person["cc"]["name"]) not in low:
             wrong.append(f'It should say {person["cc"]["name"]} is copied')
+        if person["cc"] and not COPIED.search(rest):
+            wrong.append(f'It names {person["cc"]["name"]}, but does not say they are copied')
         if not person["cc"] and COPIED.search(rest):
             wrong.append("It says someone is copied, but there is nobody to copy")
         for item in items:
@@ -149,9 +151,10 @@ def words(text):
     return {w.rstrip("s") for w in re.findall(r"[a-z0-9]{3,}", flat(text).lower())} - PLAIN
 
 
-def check_update(update, reply, open_items, today):
+def check_update(update, reply, open_items, today, named=None):
     """Return the reasons a person must look closer. An empty list means every check passed.
-    open_items maps the id of each item this person still owes to its title."""
+    open_items maps the id of each item this person still owes to its title. named maps every item
+    they were ever asked for, closed ones too, to its project and title."""
     problems = []
     quote = flat(update["quote"])
     if update["item_id"] not in open_items:
@@ -160,6 +163,12 @@ def check_update(update, reply, open_items, today):
         return ["The quote is not in the reply."]
     if not words(quote) & words(open_items[update["item_id"]]):
         problems.append("The quote does not name this item, so it may be about something else.")
+    elif named:
+        said = words(quote)
+        mine = said & words(named[update["item_id"]])
+        rivals = [i for i, name in named.items() if i != update["item_id"] and mine <= said & words(name)]
+        if rivals:
+            problems.append(f'The quote fits {", ".join(rivals)} just as well, so check which item it is about.')
     if update["kind"] == "promised":
         date, problem = dates.resolve(update["quote"], today)
         if VAGUE.search(quote):

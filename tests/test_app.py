@@ -111,3 +111,40 @@ def test_a_note_cannot_become_a_formula(client):
     ws = openpyxl.load_workbook(io.BytesIO(client.get("/api/export").content))["Register"]
     cell = next(c for r in ws.iter_rows() for c in r if str(c.value).startswith("=HYPER"))
     assert cell.data_type == "s"
+
+
+def edited(change):
+    wb = openpyxl.load_workbook(io.BytesIO(SAMPLE))
+    change(wb)
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+def second_due(wb):
+    wb["Register"].cell(row=1, column=wb["Register"].max_column + 1, value="Date due")
+
+
+def second_contact(wb):
+    row = [c.value for c in wb["Contacts"][2]]
+    wb["Contacts"].append([row[0], *["other"] * (len(row) - 1)])
+
+
+@pytest.mark.parametrize("change, message", [(second_due, "Date due"), (second_contact, "twice")])
+def test_unclear_files_are_refused_with_the_reason(client, change, message):
+    reply = client.post("/api/upload", files={"file": ("x.xlsx", edited(change))})
+    assert reply.status_code == 400 and message in reply.json()["detail"]
+
+
+def test_two_reminders_on_one_day_are_not_allowed(client):
+    settings = {"today": "2026-12-29", "days_between": 0, "before_escalation": 2}
+    assert client.post("/api/settings", json=settings).status_code == 422
+
+
+def test_reply_is_dropped_if_the_list_changes_while_it_is_read(client, monkeypatch):
+    def slow(*_):
+        client.post("/api/received", json={"id": "OI-007"})
+        return {"updates": []}
+    monkeypatch.setattr(ai, "ask", slow)
+    assert client.post("/api/reply", json={"person": "Sofia Marchetti", "text": "Plans attached."}).status_code == 409
+    assert client.get("/api/state").json()["replies"] == []

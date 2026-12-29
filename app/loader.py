@@ -50,6 +50,9 @@ def rows(wb, sheet, columns):
     missing = [c for c in columns if c not in header]
     if missing:
         raise BadFile(f'The "{sheet}" tab is missing these columns: {", ".join(missing)}.')
+    twice = [c for c in columns if header.count(c) > 1]
+    if twice:
+        raise BadFile(f'The "{sheet}" tab has more than one column named {", ".join(twice)}. Keep one of each.')
     for number, row in enumerate(data[1:], start=2):
         if any(text(c) for c in row):
             yield number, {key: row[header.index(name)] for name, key in columns.items()}
@@ -90,7 +93,10 @@ def load(content: bytes):
 
     contacts = []
     for _, raw in rows(wb, "Contacts", CONTACT_COLUMNS):
-        contacts.append({key: text(value) for key, value in raw.items()})
+        contact = {key: text(value) for key, value in raw.items()}
+        if any(c["name"] == contact["name"] and c != contact for c in contacts):
+            raise BadFile(f'The "Contacts" tab lists {contact["name"] or "a blank name"} twice with different details. Keep one row.')
+        contacts.append(contact)
 
     if "Settings" not in wb.sheetnames:
         raise BadFile('The file has no "Settings" tab.')
@@ -107,6 +113,8 @@ def load(content: bytes):
     except (KeyError, TypeError, ValueError) as error:
         raise BadFile('The Settings tab needs numbers for "Days between reminders" and '
                       '"Reminders before escalation".') from error
+    if settings["days_between"] < 1 or settings["before_escalation"] < 1:
+        raise BadFile('"Days between reminders" and "Reminders before escalation" must be 1 or more.')
     return items, contacts, settings
 
 

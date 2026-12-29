@@ -12,8 +12,9 @@ ITEMS, CONTACTS, SETTINGS = loader.load((ROOT / "data" / "sample.xlsx").read_byt
 
 def reply(person, text, closed=""):
     """One outcome per item: "review" when a check stopped it, otherwise what the AI suggests."""
-    owed = [i for i in ITEMS if i["person"] == person and i["status"] == "Open" and i["id"] != closed]
-    result = ai.read_reply(text, person, owed, SETTINGS["today"])
+    theirs = [i for i in ITEMS if i["person"] == person]
+    owed = [i for i in theirs if i["status"] == "Open" and i["id"] != closed]
+    result = ai.read_reply(text, person, owed, SETTINGS["today"], theirs)
     out = {}
     for u in result["updates"]:
         out[u["item_id"]] = "review" if u["problems"] else " ".join(filter(None, [u["kind"], u["promised_date"]]))

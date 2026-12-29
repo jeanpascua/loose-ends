@@ -104,7 +104,7 @@ async def upload(file: UploadFile):
 
 class Settings(BaseModel):
     today: dt.date
-    days_between: int = Field(ge=0, le=365)
+    days_between: int = Field(ge=1, le=365)
     before_escalation: int = Field(ge=1, le=20)
 
 
@@ -308,17 +308,21 @@ def read_reply(request: Reply):
     """Read a pasted reply. This only suggests updates; nothing in the register changes here."""
     with lock, db.connect() as con:
         settings, items, *_ = current(con)
-    owed = [i for i in items if i["person"] == request.person and i["status"] == "Open"]
+    theirs = [i for i in items if i["person"] == request.person]
+    owed = [i for i in theirs if i["status"] == "Open"]
     if not owed:
         raise HTTPException(409, f"{request.person} has no open items.")
     try:
-        result = ai.read_reply(request.text, request.person, owed, settings["today"])
+        result = ai.read_reply(request.text, request.person, owed, settings["today"], theirs)
     except ai.ModelDown as error:
         raise HTTPException(503, str(error)) from error
     for update in result["updates"]:
         update["applied"] = None
     record = {"person": request.person, "text": request.text, "date": settings["today"], **result}
     with lock, db.connect() as con:
+        now, items, *_ = current(con)
+        if now["today"] != settings["today"] or [i for i in items if i["person"] == request.person] != theirs:
+            raise HTTPException(409, "The list changed while the reply was being read. Read the reply again.")
         con.execute("INSERT INTO replies (data) VALUES (?)", (json.dumps(record),))
 
 
