@@ -1,0 +1,15 @@
+[project]
+name = "loose-ends"
+version = "0.1.0"
+description = "Finds overdue project items and drafts one checked reminder email per person."
+requires-python = ">=3.11"
+dependencies = ["fastapi", "uvicorn", "openpyxl", "python-multipart"]
+
+[dependency-groups]
+dev = ["pytest", "httpx"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

@@ -1,0 +1,43 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Tool output (may hold screenshots, page contents or local settings)
+.playwright-mcp/
+.promptfoo/
+.claude/settings.local.json
+*.local.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+.next/
+dist/
+build/
+*.log
+
+# Local data
+*.db
+*.sqlite
+*.sqlite3
+
+# Screen recordings
+*.mp4
+*.webm
+*.mkv
+
+# OS and editor
+.DS_Store
+.directory
+.vscode/
+.idea/
