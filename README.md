@@ -23,7 +23,7 @@ The model is a 17 GB download. It was tested on a graphics card with 24 GB of me
 ## The steps
 
 1. **Load the Excel file.**
-2. **See what is overdue**, by project or by person. The length of each thread is how late the item is. Its colour is the reminder stage.
+2. **See what is overdue**, by project or by person. Each item is drawn as a loose thread: the longer the thread, the later the item. Its colour is the reminder stage.
 3. **Write the emails.** They appear side by side as friendly, firm and escalate.
 4. **Approve an email**, or edit it first. Then **mark an item received** and it leaves the list.
 
@@ -59,7 +59,7 @@ If a check fails, the AI gets one chance to fix the email. If it fails again, th
 
 ### Checks on every reply
 
-The quoted words must really be in the reply and must name the item. A promised date must match the quoted words, so "Thursday" is worked out by code too. Words such as "hope" and "should" are not accepted as a promise. Anything else is marked **Needs review**.
+The quoted words must really be in the reply and must name the item. If they fit another of that person's items just as well, a person decides. A promised date must match the quoted words, so "Thursday" is worked out by code too. Words such as "hope" and "should" are not accepted as a promise. Anything else is marked **Needs review**.
 
 ## The difficult cases in the file
 
