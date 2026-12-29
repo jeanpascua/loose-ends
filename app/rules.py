@@ -35,9 +35,10 @@ def judge(item, settings):
     if item["sent"] == 0:
         return "friendly", late, "No reminder sent yet", flags
     gap = days(today, item["last"])
-    history = f'{item["sent"]} reminder{"s" if item["sent"] != 1 else ""} sent, last one {gap} day{"s" if gap != 1 else ""} ago'
-    if gap < settings["days_between"]:
-        return "wait", late, f'{history}. Next allowed after {settings["days_between"]}', flags
+    history = f'{item["sent"]} reminder{"s" if item["sent"] != 1 else ""} sent, last one {f"{gap} day{'s' if gap != 1 else ''} ago" if gap else "today"}'
+    left = settings["days_between"] - gap
+    if left > 0:
+        return "wait", late, f'{history}. Next one in {left} day{"s" if left != 1 else ""}', flags
     if item["sent"] >= settings["before_escalation"]:
         return "escalate", late, history, flags
     return "firm", late, history, flags

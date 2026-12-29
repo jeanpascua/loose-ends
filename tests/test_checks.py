@@ -52,6 +52,7 @@ def test_wrong_tone_is_caught(register):
     assert failed(body.replace("These items", "I am copying your manager. These items")) == ["Fits an escalation"]
 
 
+OPEN = {"OI-001": "Grading plan, study and brief"}
 REPLY = "The plan was sent yesterday. The study will come Thursday. The brief should be ready January 5. Not sent: the memo."
 
 
@@ -66,12 +67,19 @@ REPLY = "The plan was sent yesterday. The study will come Thursday. The brief sh
 ])
 def test_reply_updates(kind, date, quote, ok):
     update = {"item_id": "OI-001", "kind": kind, "promised_date": date, "quote": quote}
-    assert (checks.check_update(update, REPLY, {"OI-001"}, "2026-12-29") == []) is ok
+    assert (checks.check_update(update, REPLY, OPEN, "2026-12-29") == []) is ok
+
+
+def test_reply_about_another_item_is_stopped():
+    """Seen in use: a finished item's news was pinned on the one item still open."""
+    reply = "The groundwater addendum is not finished."
+    update = {"item_id": "OI-006", "kind": "no_date", "promised_date": None, "quote": reply}
+    assert checks.check_update(update, reply, {"OI-006": "Proposal for test pit program"}, "2026-12-29")
 
 
 def test_reply_cannot_touch_someone_elses_item():
     update = {"item_id": "OI-009", "kind": "sent", "promised_date": None, "quote": "The plan was sent yesterday"}
-    assert checks.check_update(update, REPLY, {"OI-001"}, "2026-12-29")
+    assert checks.check_update(update, REPLY, OPEN, "2026-12-29")
 
 
 @pytest.mark.parametrize("text, expected", [

@@ -142,14 +142,24 @@ SENT = re.compile(r"\b(sent|send you|attached|attaching|emailed|uploaded|submitt
 NOT_SENT = re.compile(r"\b(not|haven't|hasn't|didn't|wasn't|isn't|never|will|once|when|until|before|after|going to|to be)\b", re.I)
 
 
+PLAIN = {"the", "and", "for", "per", "with", "from", "this", "that", "will", "was", "2nd", "1st"}
+
+
+def words(text):
+    return {w.rstrip("s") for w in re.findall(r"[a-z0-9]{3,}", flat(text).lower())} - PLAIN
+
+
 def check_update(update, reply, open_items, today):
-    """Return the reasons a person must look closer. An empty list means every check passed."""
+    """Return the reasons a person must look closer. An empty list means every check passed.
+    open_items maps the id of each item this person still owes to its title."""
     problems = []
     quote = flat(update["quote"])
     if update["item_id"] not in open_items:
         return ["This is not one of this person's open items."]
     if len(quote) < 4 or quote not in flat(reply):
         return ["The quote is not in the reply."]
+    if not words(quote) & words(open_items[update["item_id"]]):
+        problems.append("The quote does not name this item, so it may be about something else.")
     if update["kind"] == "promised":
         date, problem = dates.resolve(update["quote"], today)
         if VAGUE.search(quote):
