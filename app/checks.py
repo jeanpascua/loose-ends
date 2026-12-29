@@ -138,7 +138,7 @@ def check_email(subject, body, person, items, settings, everyone):
 
 VAGUE = re.compile(r"\b(should|hopefully|hope|try|trying|might|may be|maybe|probably|likely|aim|aiming|if|about|around|"
                    r"think|expect|or so|ish|unless|not|can't|cannot|won't)\b", re.I)
-SENT = re.compile(r"\b(sent|send you|attached|attaching|emailed|uploaded|submitted|delivered|shared|dropped off|couriered)\b", re.I)
+SENT = re.compile(r"\b(sent|send you|attached|attaching|emailed|uploaded|submitted|delivered|shared|dropped off|couriered|went out)\b", re.I)
 NOT_SENT = re.compile(r"\b(not|haven't|hasn't|didn't|wasn't|isn't|never|will|once|when|until|before|after|going to|to be)\b", re.I)
 
 
