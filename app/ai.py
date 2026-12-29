@@ -38,7 +38,8 @@ TONE = {
     "firm": "This is a SECOND reminder. Firm, direct and polite. Say an earlier reminder went out. "
             "The request must ask what date they will deliver. Nobody is copied: do not mention copying or escalating.",
     "escalate": "This is an ESCALATION. Serious and firm, never rude. For every item with stage \"escalate\", its line must "
-                "say what it is holding up, using the exact words in holding_up. The request must ask for a confirmed delivery date.",
+                "say what it is holding up, using the exact words in holding_up. The request must ask for a confirmed delivery date "
+                "for the most urgent item, by name.",
 }
 
 WRITER = """You write one short reminder email for a construction project manager. Someone owes the items listed as JSON facts.

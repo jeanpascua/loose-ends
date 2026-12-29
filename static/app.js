@@ -230,7 +230,7 @@ function email(person) {
       h("summary", { className: bad.length ? "review" : "" }, bad.length ? `Needs review, ${plural(bad.length, "check")} failed` : `All ${draft.checks.length} checks passed`),
       h("ul", {}, draft.checks.map((c) => h("li", { className: c.ok ? "" : "bad" }, `${c.name}: ${c.detail}`)),
         draft.caught.length > 0 && h("li", { className: "quiet" }, `The first try was rejected and rewritten: ${draft.caught.join("; ")}`))),
-    bad.length > 0 && h("label", { className: "confirm" }, h("input", { type: "checkbox", checked: !!confirmed[key], onchange: (e) => { confirmed[key] = e.target.checked; approve.disabled = !e.target.checked; } }), "I checked this email myself"),
+    bad.length === 0 ? "" : h("label", { className: "confirm" }, h("input", { type: "checkbox", checked: !!confirmed[key], onchange: (e) => { confirmed[key] = e.target.checked; approve.disabled = !e.target.checked; } }), "I checked this email myself"),
     h("div", { className: "row" }, approve,
       h("button", { onclick: () => { editing[key] = { subject: draft.subject, body: draft.body }; draw(); } }, "Edit"),
       h("button", { className: "plain", disabled: state.job.running, onclick: () => call("/api/write", { person: name }) }, "Write again")));

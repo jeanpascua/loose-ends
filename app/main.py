@@ -66,9 +66,9 @@ def state():
         drafts = db.drafts(con)
         for person in people:
             saved = drafts.get(person["name"])
-            fresh = saved and saved[0] == rules.fingerprint(person, judged)
-            person["draft"] = saved[1] if fresh else None
-            person["fingerprint"] = rules.fingerprint(person, judged)
+            mark = rules.fingerprint(person, judged)  # before anything is added to person
+            person["draft"] = saved[1] if saved and saved[0] == mark else None
+            person["fingerprint"] = mark
         return {"loaded": True, "file": db.meta(con, "file"), "model": ai.MODEL, "settings": settings,
                 "items": judged, "people": people, "flags": flags, "contacts": contacts,
                 "outbox": db.log(con, "outbox"), "replies": db.log(con, "replies"), "job": dict(job)}
