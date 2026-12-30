@@ -95,7 +95,7 @@ PROMPTFOO_PYTHON=../.venv/bin/python npx promptfoo@latest eval -c promptfooconfi
 | Replies where every item was read exactly as expected | 10 of 13 |
 | Replies with no wrong "sent" or "promised" update offered as safe | 13 of 13 |
 
-The emails are scored by the app's own checks, so that row does not prove that the wording is good. The expected answers for replies were written before the first run, except for the last case, described below.
+The emails are scored by the app's own checks, so that row does not prove that the wording is good. The expected answers for replies were written before the first run, except for the groundwater reply, described below.
 
 **The three replies it did not read as expected**
 
@@ -124,5 +124,5 @@ The emails are scored by the app's own checks, so that row does not prove that t
 
 ## Built with
 
-- **AI tools:** Claude Code (planning, code, tests and this text), Codex (code review and a second opinion on which project to choose), and `qwen3.8:27b` through Ollama, which is the model in the app.
+- **AI tools:** Claude Code (planning, code, tests and this text), Codex (code review and a second opinion on which project to choose), Gemini (a final check of the video script and this README), and `qwen3.8:27b` through Ollama, which is the model in the app.
 - **Ready-made code:** FastAPI, Uvicorn, openpyxl, python-multipart, uv, pytest, promptfoo and Playwright. The font, Inter, loads from Google Fonts. Without internet, the page uses the computer's own fonts.
