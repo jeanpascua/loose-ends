@@ -115,6 +115,9 @@ def load(content: bytes):
                       '"Reminders before escalation".') from error
     if settings["days_between"] < 1 or settings["before_escalation"] < 1:
         raise BadFile('"Days between reminders" and "Reminders before escalation" must be 1 or more.')
+    heads_up = found.get("Heads-up window (days)")  # optional: without it, the screen shows no "Due in the next" list
+    if isinstance(heads_up, (int, float)) and not isinstance(heads_up, bool) and 1 <= heads_up <= 365:
+        settings["heads_up"] = int(heads_up)
     return items, contacts, settings
 
 

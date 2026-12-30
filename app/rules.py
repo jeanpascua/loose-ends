@@ -44,6 +44,15 @@ def judge(item, settings):
     return "firm", late, history, flags
 
 
+def due_soon(items, settings):
+    """IDs of open items due from today through the heads-up window. For display only."""
+    if not settings.get("heads_up"):
+        return []
+    last = (dt.date.fromisoformat(settings["today"]) + dt.timedelta(days=settings["heads_up"])).isoformat()
+    soon = [i for i in items if i["status"] == "Open" and i["due"] and settings["today"] <= i["due"] <= last]
+    return [i["id"] for i in sorted(soon, key=lambda i: (i["due"], i["id"]))]
+
+
 def plan(items, contacts, settings):
     """Judge every item, then group what needs a reminder now into one email per person."""
     book = {c["name"]: c for c in contacts}

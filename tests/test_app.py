@@ -148,3 +148,47 @@ def test_reply_is_dropped_if_the_list_changes_while_it_is_read(client, monkeypat
     monkeypatch.setattr(ai, "ask", slow)
     assert client.post("/api/reply", json={"person": "Sofia Marchetti", "text": "Plans attached."}).status_code == 409
     assert client.get("/api/state").json()["replies"] == []
+
+
+def test_heads_up_window_survives_saving_settings_and_is_optional(client):
+    new = {"today": "2026-12-30", "days_between": 10, "before_escalation": 2}
+    assert client.post("/api/settings", json=new).status_code == 200
+    state = client.get("/api/state").json()
+    assert state["settings"] == {**new, "heads_up": 3}
+    assert state["soon"] == ["OI-030", "OI-038", "OI-014"]
+
+    wb = openpyxl.load_workbook(io.BytesIO(SAMPLE))
+    row = next(r for r in wb["Settings"].iter_rows() if r[0].value == "Heads-up window (days)")
+    wb["Settings"].delete_rows(row[0].row)
+    out = io.BytesIO()
+    wb.save(out)
+    assert client.post("/api/upload", files={"file": ("list.xlsx", out.getvalue())}).status_code == 200
+    state = client.get("/api/state").json()
+    assert "heads_up" not in state["settings"] and state["soon"] == []
+    assert sum(i["overdue"] for i in state["items"]) == 24
+
+
+def test_undo_received_restores_the_item_and_its_draft(client):
+    with db.connect() as con:  # an open item can already carry a received date in the file
+        odd = next(i for i in db.items(con) if i["id"] == "OI-007")
+        db.save_item(con, {**odd, "received": "2026-12-20"})
+    mark = person(client, "Sofia Marchetti")["fingerprint"]
+    client.post("/api/draft", json={"person": "Sofia Marchetti", "fingerprint": mark, "subject": "Plans", "body": GOOD})
+    before = client.get("/api/state").json()
+    assert person(client, "Sofia Marchetti")["draft"]
+    client.post("/api/received", json={"id": "OI-007"})
+    assert person(client, "Sofia Marchetti") is None
+    with db.connect() as con:
+        con.execute("DELETE FROM drafts")
+    assert client.post("/api/undo", json={"id": "OI-007"}).status_code == 200
+    assert client.get("/api/state").json() == before
+    assert client.post("/api/undo", json={"id": "OI-007"}).status_code == 409  # only once
+
+
+def test_only_the_last_received_item_can_be_undone(client):
+    client.post("/api/received", json={"id": "OI-005"})
+    client.post("/api/received", json={"id": "OI-007"})
+    assert client.post("/api/undo", json={"id": "OI-005"}).status_code == 409
+    assert item(client, "OI-005")["status"] == "Received"
+    assert client.post("/api/undo", json={"id": "OI-007"}).status_code == 200
+    assert item(client, "OI-007")["status"] == "Open"

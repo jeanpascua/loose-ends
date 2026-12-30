@@ -6,7 +6,7 @@ Hackathon entry for the Outstanding Items Chaser project.
 
 **What it does.** Loose Ends loads the Excel file, shows what is overdue, and writes one reminder email per person. The project manager reads each email and approves it. When an item arrives, they mark it received and it leaves the list.
 
-![Overdue items by project. Each item is a thread, and a longer thread means a later item.](docs/overdue.png)
+![Overdue items by project. Each row shows who the item is waiting on, how many days late it is and how firm the next reminder should be.](docs/overdue.png)
 
 ![A friendly email next to a firm one, both waiting for approval.](docs/emails.png)
 
@@ -29,9 +29,9 @@ The model is a 17 GB download. It was tested on a graphics card with 24 GB of me
 ## The steps
 
 1. **Load the Excel file.**
-2. **See what is overdue**, by project or by person. Each item is drawn as a loose thread: the longer the thread, the later the item. The kind of thread shows how firm the next reminder should be: plain blue for friendly, twisted orange for firm, twisted pink with a frayed end for escalate.
-3. **Write the emails.** Friendly and firm emails appear side by side, with the escalations below. The list on the left jumps to a person.
-4. **Approve an email**, or edit it first. Then **mark an item received** and it leaves the list.
+2. **See what is overdue**, by project or by person. Each row shows the days late, how many reminders were sent, and the last and next reminder dates. A label shows how firm the next reminder should be: friendly, firm or escalate. If someone has no email address, the row says to phone them. A short list beside the table shows what is due in the next 3 days. The number of days comes from "Heads-up window (days)" in the Settings tab, and the list is hidden if that row is missing.
+3. **Write the emails.** Friendly and firm emails appear side by side, with the escalations below. The list on the left jumps to a person. Each email shows its six checks, and the reason if one fails.
+4. **Approve an email**, or edit it first. Then **mark an item received** and it leaves the list. **Undo** in the message bar takes that back until your next action.
 
 Two extras:
 
@@ -44,7 +44,7 @@ The settings at the top change today's date, the days between reminders and the 
 
 | Job | Done by |
 | --- | --- |
-| What is overdue, by how many days | Code |
+| What is overdue, by how many days, and what is due soon | Code |
 | Which stage each item is at, and who to copy | Code |
 | Greeting, project names, "requested by" marks and signature | Code |
 | The wording of each email | AI |
@@ -119,9 +119,10 @@ The emails are scored by the app's own checks, so that row does not prove that t
 - The check that a reply names the item compares words. "I will send it Friday" goes to review even when only one item is open.
 - The Excel file must have the same tabs and column names as the sample.
 - It is for one person on one computer. There is no sign-in.
+- The "Due in the next 3 days" list is only for looking. The tool does not write a friendly note before an item is due.
 - It works with one file at a time. Loading another replaces the list, so save the updated Excel file first.
 
 ## Built with
 
 - **AI tools:** Claude Code (planning, code, tests and this text), Codex (code review and a second opinion on which project to choose), and `qwen3.8:27b` through Ollama, which is the model in the app.
-- **Ready-made code:** FastAPI, Uvicorn, openpyxl, python-multipart, uv, pytest, promptfoo and Playwright. The fonts, National Park and Libre Franklin, load from Google Fonts. Without internet, the page uses the computer's own fonts.
+- **Ready-made code:** FastAPI, Uvicorn, openpyxl, python-multipart, uv, pytest, promptfoo and Playwright. The font, Inter, loads from Google Fonts. Without internet, the page uses the computer's own fonts.

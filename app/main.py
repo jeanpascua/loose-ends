@@ -70,7 +70,7 @@ def state():
             person["draft"] = saved[1] if saved and saved[0] == mark else None
             person["fingerprint"] = mark
         return {"loaded": True, "file": db.meta(con, "file"), "model": ai.MODEL, "settings": settings,
-                "items": judged, "people": people, "flags": flags, "contacts": contacts,
+                "items": judged, "soon": rules.due_soon(judged, settings), "people": people, "flags": flags, "contacts": contacts,
                 "outbox": db.log(con, "outbox"), "replies": db.log(con, "replies"), "job": dict(job)}
 
 
@@ -111,8 +111,8 @@ class Settings(BaseModel):
 @app.post("/api/settings")
 def save_settings(new: Settings):
     with lock, db.connect() as con:
-        current(con)
-        db.set_meta(con, "settings", new.model_dump_json())
+        settings, *_ = current(con)
+        db.set_meta(con, "settings", json.dumps({**settings, **new.model_dump(mode="json")}))
 
 
 def write_all(names):
@@ -235,7 +235,26 @@ class ItemId(BaseModel):
 def received(request: ItemId):
     with lock, db.connect() as con:
         settings, items, *_ = current(con)
-        receive(con, pick(items, "id", request.id, "No such item."), settings["today"])
+        item = pick(items, "id", request.id, "No such item.")
+        before = {key: item[key] for key in ("id", "status", "received", "person")}
+        receive(con, item, settings["today"])
+        db.set_meta(con, "undo", json.dumps({**before, "marked": item["received"], "draft": db.drafts(con).get(item["person"])}))
+
+
+@app.post("/api/undo")
+def undo(request: ItemId):
+    """Take back the last Mark received: the old status, the old received date, and the draft as it was."""
+    with lock, db.connect() as con:
+        _, items, *_ = current(con)
+        before = json.loads(db.meta(con, "undo", "null"))
+        item = pick(items, "id", request.id, "No such item.")
+        if not before or before["id"] != item["id"] or (item["status"], item["received"]) != ("Received", before["marked"]):
+            raise HTTPException(409, "This can no longer be undone.")
+        item.update(status=before["status"], received=before["received"])
+        db.save_item(con, item)
+        if before["draft"]:
+            db.save_draft(con, before["person"], *before["draft"])
+        db.set_meta(con, "undo", "null")
 
 
 class Dates(BaseModel):

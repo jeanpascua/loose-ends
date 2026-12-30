@@ -28,12 +28,14 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const niceDate = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
 const itemOf = (id) => state.items.find((i) => i.id === id);
 
-function say(text, bad = false) {
-  $("message").textContent = text || "";
+function say(text, bad = false, undo = null) {
+  $("message").replaceChildren(text || "", ...(undo ? [h("button", { className: "undo", onclick: undo }, "Undo")] : []));
   $("message").className = bad ? "bad" : "";
   $("message").hidden = !text;
 }
-async function call(path, data, done) {
+async function call(path, data, done, undo) {
+  const old = $("message").querySelector("button");
+  if (old) old.disabled = true; // Undo is only for the last action
   const options = { method: "POST", headers: { "X-Loose-Ends": "1" } };
   if (data instanceof FormData) options.body = data;
   else { options.headers["Content-Type"] = "application/json"; options.body = JSON.stringify(data || {}); }
@@ -43,7 +45,7 @@ async function call(path, data, done) {
       const detail = (await response.json().catch(() => ({}))).detail;
       throw new Error(Array.isArray(detail) ? "Check what you typed: " + detail.map((d) => d.msg).join(". ") : detail || "Something went wrong.");
     }
-    say(done);
+    say(done, false, undo);
     await refresh();
     return true;
   } catch (error) {
@@ -69,7 +71,7 @@ function draw() {
   $("file").textContent = state.loaded ? state.file : "";
   $("actions").replaceChildren(...(state.loaded ? [
     h("button", { className: "plain", onclick: () => $("picker").click() }, "Load Excel file"),
-    h("button", { className: "plain", onclick: () => { location.href = "/api/export"; } }, "Save updated Excel file"),
+    h("button", { className: "main", onclick: () => { location.href = "/api/export"; } }, "Save updated Excel file"),
   ] : []));
   $("tabs").hidden = $("settings").hidden = !state.loaded;
   if (!state.loaded) return $("main").replaceChildren(start());
@@ -84,40 +86,13 @@ function draw() {
 }
 
 function start() {
-  return h("section", { className: "start" }, line(),
-    h("div", { className: "pitch" },
+  return h("section", { className: "start" },
       h("h2", {}, "Who still owes you what?"),
       h("p", {}, "Load your outstanding items file. Loose Ends finds what is overdue, writes a reminder to each person, and waits for you to approve it."),
       h("div", { className: "row" },
         h("button", { className: "main", onclick: () => $("picker").click() }, "Load Excel file"),
-        h("button", { className: "plain", onclick: () => call("/api/sample") }, "Use the sample file"))));
+        h("button", { className: "plain", onclick: () => call("/api/sample") }, "Use the sample file")));
 }
-/* The start picture: a drawing and a report have come in and hang on the line. The third clip is empty and its end is loose. */
-function line() {
-  const run = "M-20 96 C200 112 420 118 640 112 S1010 92 1180 84";
-  const loose = "C1262 80 1330 118 1318 190 C1306 262 1196 250 1206 330 C1216 408 1352 372 1346 452 C1340 520 1236 506 1240 440 C1244 384 1330 420 1322 516 C1314 612 1204 600 1204 690 C1204 744 1256 740 1254 792";
-  const route = svg("path", { d: `${run} ${loose}` }), points = [];
-  for (let at = 0; at <= route.getTotalLength(); at += 4) { const p = route.getPointAtLength(at); points.push([p.x, p.y]); }
-  const box = document.createElement("div");
-  box.className = "line";
-  box.innerHTML = `<svg viewBox="0 0 1440 900" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
-    <defs><mask id="draw" maskUnits="userSpaceOnUse" x="-40" y="0" width="1520" height="900"><path class="draw" pathLength="1" d="${run} ${loose}"/></mask></defs>
-    <g transform="rotate(-1.5 800 112) translate(-105 -17) scale(1.15)"><rect class="paper" x="668" y="118" width="262" height="356"/>
-      <g class="plan"><path class="wall" d="M694 146h210v196h-84m-34 0h-92zM694 236h84m34 0h12v-90M824 236h26m30 0h24M786 342v-46"/>
-      <path d="M778 236a34 34 0 0 1 34 34v-34M820 342a34 34 0 0 0-34-34M850 236a30 30 0 0 0 30 30v-30M694 362h210M694 356v12M786 356v12M904 356v12M712 146v-8h64v8M838 146v-8h48v8"/>
-      <path d="M694 392h210v58H694zM820 392v58M820 420h84M708 408h70M708 422h94M708 436h52"/></g></g>
-    <g transform="translate(14 0) rotate(2 1050 100)"><rect class="paper canary" x="962" y="104" width="196" height="262"/>
-      <g class="plan"><path d="M984 136h104M984 150h70M984 338h152M984 326h120"/>
-      <path class="wall" d="M984 174h42v136h-42zM984 204h42M984 238h42M984 282h42"/>
-      <path d="M988 200l12-22M1002 200l12-22M992 214h6M1008 222h6M996 230h6M988 248h34M988 258h34M988 268h34M1044 306l16-34 14 12 14-42 20 18 26-66"/></g></g>
-    <g mask="url(#draw)"><path class="cord" d="${run} ${loose}"/><path class="twist" d="${lay(points, 11, 5)}"/>
-      <path class="strand" d="M1254 788c-2 20-20 24-26 48M1254 788c2 20-6 32 0 58M1254 788c4 18 20 22 24 44"/></g>
-    <g class="clip"><path d="M776 98h46l8 34h-62zM1052 82h44l8 34h-60zM1300 172h38l8 32h-54z"/></g>
-    <circle class="nail" cx="1180" cy="84" r="11"/><circle class="head" cx="1177" cy="81" r="3.5"/>
-  </svg>`;
-  return box;
-}
-
 function drawSettings() {
   const s = state.settings;
   const today = h("input", { type: "date", value: s.today, required: true, "aria-label": "Today" });
@@ -133,59 +108,37 @@ function drawSettings() {
   };
 }
 
-/* One loose thread per item, tied to a nail at its due date. Where it ends on the scale is the number of days late.
-   The kind of cord is the stage: plain for friendly, twisted for firm, twisted and frayed for escalate. */
-const LANE = 480, NAIL = 12, REACH = 350;
-function svg(tag, props, ...children) {
-  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [key, value] of Object.entries(props)) node.setAttribute(key, value);
-  node.append(...children);
-  return node;
-}
-/* The slanted strands of a laid rope: a short stroke across the cord at every step along it. */
-function lay(points, step, half) {
-  let marks = "", run = step / 2;
-  for (let i = 1; i < points.length; i++) {
-    const [x, y] = points[i], dx = x - points[i - 1][0], dy = y - points[i - 1][1], size = Math.hypot(dx, dy) || 1;
-    run += size;
-    if (run < step) continue;
-    run -= step;
-    const u = dx / size, v = dy / size, a = half * (0.75 * u - v), b = half * (0.75 * v + u);
-    marks += `M${(x - a).toFixed(1)} ${(y - b).toFixed(1)}L${(x + a).toFixed(1)} ${(y + b).toFixed(1)}`;
+/* Last and next reminder, one line each. Only a waiting item has a next date still to come. */
+function reminders(item) {
+  const short = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric", year: iso.slice(0, 4) === state.settings.today.slice(0, 4) ? undefined : "numeric" });
+  let next = "Next due now";
+  const person = state.people.find((p) => p.name === item.person);
+  if (item.stage === "held") next = "Next on hold";
+  else if (person && !person.email) next = "No email, phone them";
+  else if (item.stage === "wait") {
+    const day = new Date(item.last + "T12:00:00Z");
+    day.setUTCDate(day.getUTCDate() + state.settings.days_between);
+    next = `Next ${short(day.toISOString().slice(0, 10))}`;
   }
-  return marks;
+  return [item.last && h("div", {}, `Last ${short(item.last)}`), h("div", { className: next.startsWith("No email") ? "phone" : "" }, next)];
 }
-/* The cord never doubles back, so its end always sits exactly on the number of days late. It gets looser towards the end. */
-function cord(stage, from, to, middle, seed, loose = 1) {
-  const length = to - from, points = [], frayed = stage === "escalate", tail = frayed ? Math.min(15, length / 2) : 0, stop = length - tail;
-  for (let s = 0; s <= stop; s += 1.5) {
-    const slack = loose * Math.min(1, s / 40) * (5 + 9 * s / Math.max(length, 180));
-    points.push([from + s, middle + slack * (0.8 * Math.sin(s / 19 + seed) + 0.4 * Math.sin(s / 10.5 + seed * 2.3))]);
-  }
-  const d = "M" + points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L"), [x, y] = points.at(-1);
-  const parts = [svg("path", { class: "cord", d })];
-  if (stage === "firm" || frayed) parts.push(svg("path", { class: "twist", d: lay(points, 7.5, 3.6) }));
-  if (frayed) parts.push(svg("path", { class: "strand", transform: `translate(${x} ${y}) scale(${tail / 15})`, d: "M-2 0q9 -1 17 -13M-2 0q10 2 17 -3M-2 0q8 2 15 11" }));
-  return svg("g", { class: "string" }, ...parts);
-}
-const swatch = (stage) => svg("svg", { class: "swatch", viewBox: "0 0 84 30", "aria-hidden": "true" }, cord(stage, 4, 70, 15, 5.6, 1.5));
-/* Days between the marks on the scale, wide enough that their labels never touch. */
-const markEvery = (longest) => [10, 20, 50, 100, 200, 500].find((days) => days >= longest * 0.27) || Math.ceil(longest / 3);
-function thread(item, longest) {
-  const share = item.late / longest, end = NAIL + REACH * share, seed = (Number(item.id.replace(/\D/g, "")) || 0) % 7;
-  const ticks = [], every = markEvery(longest);
-  for (let day = every; day <= longest; day += every) ticks.push(svg("path", { class: "tick", d: `M${NAIL + REACH * day / longest} 0V64` }));
-  const drawing = svg("svg", { viewBox: `0 0 ${LANE} 64`, "aria-hidden": "true" }, ...ticks, cord(item.stage, NAIL, end, 32, seed),
-    svg("path", { class: "post", d: `M${NAIL} 0V64` }), svg("circle", { class: "nail", cx: NAIL, cy: 32, r: 7 }), svg("circle", { class: "head", cx: NAIL - 2, cy: 30, r: 2.2 }));
-  const tag = h("p", { className: "tag" }, h("b", {}, plural(item.late, "day")), h("span", {}, STAGES[item.stage]));
-  tag.style.left = `${(end + 22) / LANE * 100}%`;
-  return h("div", { className: "thread" }, drawing, tag);
-}
-function scale(longest) {
-  const marks = [h("span", { className: "zero" }, "Due date")], every = markEvery(longest);
-  for (let day = every; day <= longest; day += every) marks.push(h("span", {}, `${day} days late`));
-  marks.forEach((mark, i) => { mark.style.left = `${(NAIL + REACH * i * every / longest) / LANE * 100}%`; });
-  return h("div", { className: "scale", "aria-hidden": "true" }, h("div", {}, marks));
+/* The bar compares items with each other: the latest one fills it. */
+function lateRow(item, longest) {
+  const bar = h("i", {});
+  bar.style.width = `${100 * item.late / longest}%`;
+  return h("tr", { className: "item" },
+    h("td", { className: "what" }, h("div", { className: "title" }, item.title), item.blocking && h("div", { className: "sub" }, `Holding up: ${item.blocking}`), item.stage === "held" && h("div", { className: "sub" }, `${item.reason}.`)),
+    h("td", { className: "who" }, group === "project" ? [item.person, h("div", { className: "sub" }, item.org || "")] : item.project),
+    h("td", { className: "due" }, niceDate(item.due)),
+    h("td", { className: "late" }, h("div", {}, h("span", { className: "track", "aria-hidden": "true" }, bar), h("b", {}, item.late))),
+    h("td", { className: "sent-count" }, h("div", { className: "pair" }, h("span", {}, item.sent), h("div", { className: "sub" }, reminders(item)))),
+    h("td", { className: "at" }, h("span", { className: `stage ${item.stage}` }, STAGES[item.stage])),
+    h("td", { className: "act" }, h("button", { className: "plain", "aria-label": `Mark received: ${item.title}`, onclick: async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      if (!await call("/api/received", { id: item.id }, `${item.title} marked received.`,
+        () => call("/api/undo", { id: item.id }, `${item.title} is back on the list.`))) button.disabled = false;
+    } }, "Mark received")));
 }
 
 function overdue() {
@@ -199,28 +152,31 @@ function overdue() {
     h("section", { className: "sheet" },
       h("div", { className: "bar" },
         h("h2", {}, late.length ? `${plural(late.length, "item")} overdue on ${niceDate(state.settings.today)}` : "Nothing is overdue"),
+        late.length > 0 && h("p", { className: "counts" }, ["friendly", "firm", "escalate", "wait", "held"].map((stage) => [stage, late.filter((i) => i.stage === stage).length])
+          .filter(([stage, n]) => n || stage !== "held").map(([stage, n]) => h("span", {}, h("span", { className: `stage ${stage}` }, STAGES[stage]), ` ${n}`))),
         h("div", { className: "toggle" }, toggle("project", "By project"), toggle("person", "By person"))),
-      late.length > 0 && scale(longest),
-      names.map((name) => h("section", { className: "group" },
-        h("h3", {}, name + " ", h("span", {}, group === "person" ? `${groups.get(name)[0].org}, ${groups.get(name).length} overdue` : `${groups.get(name).length} overdue`)),
-        groups.get(name).map((item) => {
-          const row = h("div", { className: `item ${item.stage}` },
-            h("div", { className: "what" }, h("p", { className: "title" }, item.title),
-              h("p", { className: "sub" }, `${group === "project" ? item.person : item.project}. Due ${niceDate(item.due)}. ${item.reason}.`)),
-            thread(item, longest),
-            h("button", { className: "plain", "aria-label": `Mark received: ${item.title}`, onclick: async (event) => {
-              event.target.disabled = true;
-              row.classList.add("pulled");
-              await new Promise((r) => setTimeout(r, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650));
-              if (!await call("/api/received", { id: item.id }, `Received: ${item.title}. It is off the list.`)) { row.classList.remove("pulled"); event.target.disabled = false; }
-            } }, "Mark received"));
-          return row;
-        })))),
-    flags());
+      late.length > 0 && h("table", {},
+        h("thead", {}, h("tr", {}, ["Item", group === "project" ? "Waiting on" : "Project", "Due date", "Days late", "Reminders sent", "Stage", "Mark received"].map((label) =>
+          h("th", { scope: "col", className: /^(Days|Reminders)/.test(label) ? "number" : "" }, label)))),
+        names.map((name) => h("tbody", {},
+          h("tr", { className: "group" }, h("th", { scope: "rowgroup", colSpan: 7 }, name + " ",
+            h("span", {}, group === "person" ? `${groups.get(name)[0].org}, ${groups.get(name).length} overdue` : `${groups.get(name).length} overdue`))),
+          groups.get(name).map((item) => lateRow(item, longest)))))),
+    h("aside", {}, dueSoon(), flags()));
+}
+
+/* A look ahead only. These items are not late, so nothing is written or counted for them. */
+function dueSoon() {
+  const days = state.settings.heads_up;
+  if (!days) return null;
+  return h("section", { className: "soon" }, h("h2", {}, `Due in the next ${plural(days, "day")}`),
+    state.soon.length ? h("ul", {}, state.soon.map(itemOf).map((item) => h("li", {},
+      h("strong", {}, item.title), h("div", { className: "sub" }, `${item.person}, ${item.project}`), h("div", { className: "sub" }, `Due ${niceDate(item.due)}`))))
+      : h("p", {}, "Nothing is due in this time."));
 }
 
 function flags() {
-  const box = h("aside", {}, h("h2", {}, "Needs a person"),
+  const box = h("section", {}, h("h2", {}, "Needs a person"),
     state.flags.length ? h("p", { className: "quiet" }, "The file does not say enough here, so the tool asks and does not guess.") : h("p", {}, "No problems found in the file."));
   for (const flag of state.flags) {
     const item = flag.item && itemOf(flag.item);
@@ -269,20 +225,20 @@ function emails() {
       h("h2", {}, job.running ? `Writing to ${job.now || "the next person"}, ${job.done} of ${job.total} done` : ready.length ? `${plural(ready.length, "person").replace("persons", "people")} to remind` : "Nobody needs a reminder today"),
       missing.length > 0 && h("button", { className: "main", disabled: job.running, onclick: () => call("/api/write", {}) }, `Write ${plural(missing.length, "email")}`)),
     ready.length > 0 && h("div", { className: "desk" },
-      h("nav", { className: "names", "aria-label": "Emails by person" }, Object.entries(COLUMNS).map(([stage, [title]]) => pile(stage).length > 0 && h("div", { className: stage },
-        h("p", {}, title, swatch(stage)),
+      h("nav", { className: "names", "aria-label": "Emails by person" }, Object.entries(COLUMNS).map(([stage, [title]]) => pile(stage).length > 0 && h("div", {},
+        h("p", {}, h("span", { className: `stage ${stage}` }, title), ` ${pile(stage).length}`),
         pile(stage).map((p) => h("button", { className: "plain", onclick: () => pick(p) }, p.name, p.draft?.checks.some((c) => !c.ok) && h("small", {}, "Needs review")))))),
       Object.entries(COLUMNS).map(([stage, [title, help]]) => h("section", { className: `pile ${stage}`, id: "pile-" + stage },
-        h("h2", {}, `${title} (${pile(stage).length})`), h("p", {}, help),
+        h("h2", {}, h("span", { className: `stage ${stage}` }, title), ` ${pile(stage).length}`), h("p", {}, help),
         pile(stage).sort((a, b) => (b.name === picked[stage]) - (a.name === picked[stage])).map(email)))));
 }
 function email(person) {
   const draft = person.draft, name = person.name, mark = person.fingerprint;
-  const box = h("article", { className: `email ${person.stage}`, tabIndex: -1 },
-    h("div", { className: "top" }, h("div", {}, h("h3", {}, name), h("p", {}, person.org)),
-      h("p", { className: "mark" }, STAGES[person.stage], swatch(person.stage))),
-    person.stage === "escalate" && h("p", { className: "slip" }, person.cc ? ["Copy to ", h("b", {}, person.cc.name), h("br"), person.cc.email] : "Nobody to copy yet"),
-    h("p", { className: "to" }, `To ${person.email}`, h("br"), `From ${person.sender}`, person.stage !== "escalate" && person.cc && [h("br"), `Copy to ${person.cc.name} (${person.cc.email})`]));
+  const box = h("article", { className: "email", tabIndex: -1 },
+    h("div", { className: "top" }, h("div", {}, h("h3", {}, name), h("p", { className: "sub" }, person.org)),
+      h("span", { className: `stage ${person.stage}` }, STAGES[person.stage])),
+    h("p", { className: "to" }, `To ${person.email}`, h("br"), `From ${person.sender}`,
+      person.cc ? [h("br"), "Copy to ", h("b", {}, person.cc.name), ` (${person.cc.email})`] : person.stage === "escalate" && [h("br"), h("b", {}, "Nobody to copy yet")]));
   if (!draft) {
     box.append(h("ul", {}, person.items.map((id) => h("li", {}, itemOf(id).title))), h("p", { className: "quiet" }, "Not written yet."));
     return box;
@@ -306,10 +262,10 @@ function email(person) {
   } }, "Approve");
   box.append(
     h("div", { className: "letter" }, h("p", { className: "subject" }, draft.subject), h("p", { className: "body" }, draft.body)),
-    h("details", { className: "checks", open: bad.length > 0 },
-      h("summary", { className: bad.length ? "review" : "" }, bad.length ? `Needs review, ${plural(bad.length, "check")} failed` : `All ${draft.checks.length} checks passed`),
-      h("ul", {}, draft.checks.map((c) => h("li", { className: c.ok ? "" : "bad" }, `${c.name}: ${c.detail}`)),
-        draft.caught.length > 0 && h("li", { className: "quiet" }, `The first try was rejected and rewritten: ${draft.caught.join("; ")}`))),
+    h("div", { className: "checks" },
+      h("h4", {}, bad.length ? `Needs review, ${plural(bad.length, "check")} failed` : `All ${draft.checks.length} checks passed`),
+      h("ul", {}, draft.checks.map((c) => h("li", { className: c.ok ? "" : "bad" }, h("b", {}, c.ok ? "Pass" : "Fail"), h("span", {}, c.name, !c.ok && h("span", { className: "why" }, `${c.detail}.`))))),
+      draft.caught.length > 0 && h("p", { className: "sub" }, `The first try was rejected and rewritten: ${draft.caught.join("; ")}`)),
     bad.length === 0 ? "" : h("label", { className: "confirm" }, h("input", { type: "checkbox", checked: !!confirmed[key], onchange: (e) => { confirmed[key] = e.target.checked; approve.disabled = !e.target.checked; } }), "I checked this email myself"),
     h("div", { className: "row" }, approve,
       h("button", { className: "plain", onclick: () => { editing[key] = { subject: draft.subject, body: draft.body }; draw(); } }, "Edit"),
@@ -324,12 +280,12 @@ function replies() {
   const text = h("textarea", { value: form.text, maxLength: 3000, required: true, oninput: (e) => { form.text = e.target.value; } });
   const go = h("button", { className: "main", type: "submit", disabled: busy }, busy ? "Reading" : "Read reply");
   return h("div", { className: "replies" },
-    h("form", { onsubmit: async (e) => {
+    h("form", { className: "panel", onsubmit: async (e) => {
       e.preventDefault(); busy = true; go.disabled = true; go.textContent = "Reading";
       const ok = await call("/api/reply", { person: form.person, text: form.text });
       busy = false; if (ok) form.text = ""; else { go.disabled = false; go.textContent = "Read reply"; } if (ok) draw();
     } },
-      h("label", {}, "Who replied", who), h("label", {}, "Paste their reply", text), go,
+      h("h2", {}, "Read a reply"), h("label", {}, "Who replied", who), h("label", {}, "Paste their reply", text), go,
       h("p", { className: "quiet" }, "Made-up replies to try:"),
       h("div", { className: "row" }, EXAMPLES.filter(([n]) => owing.includes(n)).map(([n, t]) => h("button", { type: "button", className: "plain", onclick: () => { form.person = n; form.text = t; draw(); } }, n)))),
     h("section", {}, state.replies.length ? state.replies.map(reply) : h("p", { className: "quiet" }, "Paste a reply. The AI suggests what to update, code checks it against the reply, and you decide.")));
@@ -341,8 +297,8 @@ function marked(text, quotes) {
   return [...out, text.slice(at)];
 }
 function reply(r) {
-  return h("article", { className: "reply" },
-    h("div", { className: "said" }, h("h3", {}, `${r.person} replied`), h("blockquote", {}, marked(r.text, r.updates.map((u) => u.quote)))),
+  return h("article", { className: "reply" }, h("h3", {}, `${r.person} replied`),
+    h("div", { className: "said" }, h("blockquote", {}, marked(r.text, r.updates.map((u) => u.quote)))),
     h("div", { className: "updates" },
     r.updates.length === 0 && h("p", {}, "The AI found nothing about an open item in this reply. Read it yourself."),
     r.updates.map((u, index) => {
@@ -363,12 +319,17 @@ function reply(r) {
 }
 
 function sent() {
-  return h("section", { className: "sheet file" }, h("div", { className: "bar" }, h("h2", {}, "Approved emails")),
-    h("p", { className: "quiet" }, "Sending is simulated. These emails were recorded here and in the reminder count, and nothing was sent."),
-    state.outbox.length ? state.outbox.map((m) => h("details", { className: `sent ${m.stage}` },
-      h("summary", {}, h("span", { className: "mark" }, STAGES[m.stage], swatch(m.stage)), h("span", {}, h("b", {}, m.person), h("br"), m.subject)),
-      h("p", { className: "quiet" }, `To ${m.to}${m.cc ? `, copy to ${m.cc.email}` : ""}, ${niceDate(m.date)}` + (m.failed_checks.length ? `. Approved by hand with failed checks: ${m.failed_checks.join(", ")}` : "")),
-      h("pre", {}, m.body))) : h("p", {}, "Nothing approved yet."));
+  return h("section", {}, h("div", { className: "bar" }, h("h2", {}, "Approved emails"),
+      h("p", { className: "quiet" }, "Sending is simulated. These emails were recorded here and in the reminder count, and nothing was sent.")),
+    state.outbox.length ? h("div", { className: "outbox" },
+      h("div", { className: "line headings", "aria-hidden": "true" }, ["Person", "Subject", "Approved on", "Stage"].map((label) => h("span", {}, label))),
+      state.outbox.map((m) => h("details", {},
+        h("summary", { className: "line" }, h("span", {}, m.person, h("span", { className: "sub" }, m.to)), h("span", {}, m.subject), h("span", {}, niceDate(m.date)),
+          h("span", {}, h("span", { className: `stage ${m.stage}` }, STAGES[m.stage]))),
+        h("div", { className: "copy" },
+          m.cc && h("p", { className: "quiet" }, `Copy to ${m.cc.name} (${m.cc.email})`),
+          m.failed_checks.length > 0 && h("p", { className: "review" }, `Approved by hand with failed checks: ${m.failed_checks.join(", ")}`),
+          h("pre", {}, m.body))))) : h("p", {}, "Nothing approved yet."));
 }
 
 $("picker").addEventListener("change", (event) => {

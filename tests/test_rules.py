@@ -54,3 +54,14 @@ def test_reminder_is_allowed_on_exactly_the_last_waiting_day(register):
     item = {"status": "Open", "due": "2026-12-01", "requested": "2026-11-01", "sent": 1, "problems": []}
     assert rules.judge({**item, "last": "2026-12-22"}, settings)[0] == "firm"
     assert rules.judge({**item, "last": "2026-12-23"}, settings)[0] == "wait"
+
+
+def test_due_soon_lists_open_items_inside_the_heads_up_window(register):
+    items, contacts, settings = register
+    assert settings["heads_up"] == 3
+    assert rules.due_soon(items, settings) == ["OI-008", "OI-030", "OI-038", "OI-014"]
+    judged, _, _ = rules.plan(items, contacts, settings)
+    assert not any(i["overdue"] for i in judged if i["id"] in ("OI-008", "OI-030", "OI-038", "OI-014"))
+    del settings["heads_up"]
+    assert rules.due_soon(items, settings) == []
+    assert rules.plan(items, contacts, settings)[0] == judged  # stages and counts do not depend on it
