@@ -31,7 +31,7 @@ def judge(item, settings):
     if item["last"] and item["last"] > today:
         flags.append("The last reminder is dated after today.")
     if flags:
-        return "held", late, "Left out of emails until the problem is fixed", flags
+        return "held", late, "Left out of emails. Fix it under Needs a person", flags
     if item["sent"] == 0:
         return "friendly", late, "No reminder sent yet", flags
     gap = days(today, item["last"])

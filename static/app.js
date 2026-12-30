@@ -34,6 +34,20 @@ function say(text, bad = false, undo = null) {
   $("message").className = bad ? "bad" : "";
   $("message").hidden = !text;
 }
+// What to say when the server refuses a field.
+const HINTS = {
+  subject: "The email needs a subject of up to 300 characters.",
+  body: "The email needs some text, up to 8,000 characters.",
+  text: "Paste the reply first. It can be up to 3,000 characters.",
+  email: "That email address is not complete. It should look like name@company.com.",
+  today: "Enter a valid date for today.",
+  due: "Enter a valid due date.",
+  requested: "Enter a valid requested date.",
+  date: "Enter a valid date.",
+  days_between: "Days between reminders must be a whole number from 1 to 365.",
+  before_escalation: "Reminders before escalation must be a whole number from 1 to 20.",
+};
+
 async function call(path, data, done, undo) {
   const old = $("message").querySelector("button");
   if (old) old.disabled = true; // Undo is only for the last action
@@ -44,7 +58,7 @@ async function call(path, data, done, undo) {
     const response = await fetch(path, options);
     if (!response.ok) {
       const detail = (await response.json().catch(() => ({}))).detail;
-      throw new Error(Array.isArray(detail) ? "Check what you typed: " + detail.map((d) => d.msg).join(". ") : detail || "Something went wrong.");
+      throw new Error(Array.isArray(detail) ? [...new Set(detail.map((d) => HINTS[d.loc.at(-1)] || "Check what you typed."))].join(" ") : detail || "Something went wrong.");
     }
     say(done, false, undo);
     await refresh();
@@ -58,6 +72,10 @@ async function refresh() {
   state = await (await fetch("/api/state")).json();
   draw();
   if (state.job?.running) setTimeout(poll, 900);
+}
+async function write(data) {
+  // If the AI fails at once, the job is over before the first poll, so show its error here.
+  if (await call("/api/write", data) && !state.job.running && state.job.error) say(state.job.error, true);
 }
 async function poll() {
   try { state = await (await fetch("/api/state")).json(); } catch { return say("The app is not answering.", true); }
@@ -241,7 +259,7 @@ function emails() {
   return h("section", {},
     h("div", { className: "bar" },
       h("h2", {}, job.running ? `Writing to ${job.now || "the next person"}, ${job.done} of ${job.total} done` : ready.length ? `${plural(ready.length, "person").replace("persons", "people")} to remind` : "Nobody needs a reminder today"),
-      missing.length > 0 && h("button", { className: "main", disabled: job.running, onclick: () => call("/api/write", {}) }, `Write ${plural(missing.length, "email")}`)),
+      missing.length > 0 && h("button", { className: "main", disabled: job.running, onclick: () => write({}) }, `Write ${plural(missing.length, "email")}`)),
     ready.length > 0 && h("div", { className: "desk" },
       h("nav", { className: "names", "aria-label": "Emails by person" }, Object.entries(COLUMNS).map(([stage, [title]]) => pile(stage).length > 0 && h("div", {},
         h("p", {}, h("span", { className: `stage ${stage}` }, title), ` ${pile(stage).length}`),
@@ -287,7 +305,7 @@ function email(person) {
     bad.length === 0 ? "" : h("label", { className: "confirm" }, h("input", { type: "checkbox", checked: !!confirmed[key], onchange: (e) => { confirmed[key] = e.target.checked; approve.disabled = !e.target.checked; } }), "I checked this email myself"),
     h("div", { className: "row" }, approve,
       h("button", { className: "plain", onclick: () => { editing[key] = { subject: draft.subject, body: draft.body }; draw(); } }, "Edit"),
-      h("button", { className: "plain", disabled: state.job.running, onclick: () => call("/api/write", { person: name }) }, "Write again")));
+      h("button", { className: "plain", disabled: state.job.running, onclick: () => write({ person: name }) }, "Write again")));
   return box;
 }
 

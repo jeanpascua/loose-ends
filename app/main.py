@@ -4,11 +4,12 @@ import json
 import re
 import threading
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from . import ai, checks, db, loader, rules
 
@@ -167,8 +168,9 @@ def write(request: Write):
 class Email(BaseModel):
     person: str
     fingerprint: str
-    subject: str = Field(min_length=1, max_length=300)
-    body: str = Field(min_length=1, max_length=8000)
+    # Spaces alone count as empty.
+    subject: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
     checked_by_person: bool = False
 
 
@@ -319,7 +321,7 @@ def fix_escalation(request: Address):
 
 class Reply(BaseModel):
     person: str
-    text: str = Field(min_length=2, max_length=3000)
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=3000)]
 
 
 @app.post("/api/reply")

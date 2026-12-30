@@ -121,8 +121,9 @@ The emails are scored by the app's own checks, so that row does not prove that t
 - It is for one person on one computer. There is no sign-in.
 - The "Due in the next 3 days" list is only for looking. The tool does not write a friendly note before an item is due.
 - It works with one file at a time. Loading another replaces the list, so save the updated Excel file first.
+- Changes made in Settings are not saved in the updated Excel file. Change them in the file's Settings tab to keep them.
 
 ## Built with
 
-- **AI tools:** Claude Code (planning, code, tests and this text), Codex (code review and a second opinion on which project to choose), Gemini (a final check of the video script and this README), and `qwen3.8:27b` through Ollama, which is the model in the app.
+- **AI tools:** Claude Code (planning, code, tests and this text), Codex (code review, a final test and a second opinion on which project to choose), Gemini (a final check of the video script and this README), and `qwen3.8:27b` through Ollama, which is the model in the app and also reviewed the wording on the screen.
 - **Ready-made code:** FastAPI, Uvicorn, openpyxl, python-multipart, uv, pytest, promptfoo and Playwright. The font, Inter, loads from Google Fonts. Without internet, the page uses the computer's own fonts.

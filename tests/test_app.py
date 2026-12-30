@@ -192,3 +192,12 @@ def test_only_the_last_received_item_can_be_undone(client):
     assert item(client, "OI-005")["status"] == "Received"
     assert client.post("/api/undo", json={"id": "OI-007"}).status_code == 200
     assert item(client, "OI-007")["status"] == "Open"
+
+
+def test_spaces_alone_are_refused_as_an_email_or_a_reply(client, monkeypatch):
+    monkeypatch.setattr("app.ai.read_reply", lambda *_: pytest.fail("the AI must not be asked about an empty reply"))
+    assert client.post("/api/reply", json={"person": "Avery Stone", "text": "     "}).status_code == 422
+    assert client.get("/api/state").json()["replies"] == []
+    mark = person(client, "Sofia Marchetti")["fingerprint"]
+    for blank in ({"subject": "  ", "body": GOOD}, {"subject": "Floor plans", "body": " \n "}):
+        assert client.post("/api/approve", json={"person": "Sofia Marchetti", "fingerprint": mark, **blank}).status_code == 422
