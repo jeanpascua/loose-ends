@@ -131,6 +131,8 @@ function reminders(item) {
 /* A click anywhere on the row opens the reminder dates. The title is a real button, so the keyboard can do it too. */
 function lateRow(item) {
   const { last, next } = reminders(item);
+  // Under the count the line breaks before the date, never inside it.
+  const nextReminder = next.replace(/^Next (.+)/, (_, date) => `Next reminder ${date.replaceAll(" ", "\u00a0")}`);
   const dates = h("div", { className: "sub dates", id: `dates-${item.id}`, hidden: !opened.has(item.id) }, `Reminders: ${last}. ${next}.`);
   const title = h("button", { className: "title", "aria-expanded": String(opened.has(item.id)), "aria-controls": dates.id }, item.title);
   const toggle = (event) => {
@@ -144,7 +146,7 @@ function lateRow(item) {
     h("td", { className: "who" }, group === "project" ? [item.person, h("div", { className: "sub" }, item.org || "")] : item.project),
     h("td", { className: "due" }, niceDate(item.due)),
     h("td", { className: "late" }, h("b", {}, item.late)),
-    h("td", { className: "sent-count" }, h("span", {}, item.sent), item.stage === "wait" && h("div", { className: "sub" }, next)),
+    h("td", { className: "sent-count" }, h("span", {}, item.sent), item.stage === "wait" && h("div", { className: "sub" }, nextReminder)),
     h("td", { className: "at" }, h("span", { className: `stage ${item.stage}` }, STAGES[item.stage])),
     h("td", { className: "act" }, h("button", { className: "plain", "aria-label": `Mark received: ${item.title}`, onclick: async (event) => {
       const button = event.currentTarget;

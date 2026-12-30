@@ -78,6 +78,8 @@ thead th { position: sticky; top: 0; z-index: 1; height: 38px; background: #e9ec
 .item .sub { font-size: 12px; line-height: 16px; color: var(--soft); }
 .item .who { width: 244px; }
 .item .due, .item .sent-count { white-space: nowrap; }
+/* Zero width plus a full minimum: the heading alone sets the column width, and the line breaks before the date. */
+.item .sent-count .sub { width: 0; min-width: 100%; white-space: normal; }
 thead .number, .item .late, .item .sent-count { text-align: right; }
 .late b { font-weight: 700; }
 /* The button takes its extra width from the cell, so the item names keep theirs and rows stay the same height. */
