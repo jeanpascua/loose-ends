@@ -6,6 +6,12 @@ Hackathon entry for the Outstanding Items Chaser project.
 
 **What it does.** Loose Ends loads the Excel file, shows what is overdue, and writes one reminder email per person. The project manager reads each email and approves it. When an item arrives, they mark it received and it leaves the list.
 
+![Overdue items by project. Each item is a thread, and a longer thread means a later item.](docs/overdue.png)
+
+![A friendly email next to a firm one, both waiting for approval.](docs/emails.png)
+
+Both pictures use the sample file.
+
 ## Start it
 
 You need [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com/). The AI model runs on your own computer, so there is no account, key or cost.
@@ -23,8 +29,8 @@ The model is a 17 GB download. It was tested on a graphics card with 24 GB of me
 ## The steps
 
 1. **Load the Excel file.**
-2. **See what is overdue**, by project or by person. Each item is drawn as a loose thread: the longer the thread, the later the item. Its colour is the reminder stage.
-3. **Write the emails.** They appear side by side as friendly, firm and escalate.
+2. **See what is overdue**, by project or by person. Each item is drawn as a loose thread: the longer the thread, the later the item. The thread also shows the reminder stage: plain blue for friendly, twisted orange for firm, twisted pink with a frayed end for escalate.
+3. **Write the emails.** Friendly and firm emails appear side by side, with the escalations below. The list on the left jumps to a person.
 4. **Approve an email**, or edit it first. Then **mark an item received** and it leaves the list.
 
 Two extras:
@@ -118,4 +124,4 @@ The emails are scored by the app's own checks, so that row does not prove that t
 ## Built with
 
 - **AI tools:** Claude Code (planning, code, tests and this text), Codex (code review and a second opinion on which project to choose), and `qwen3.8:27b` through Ollama, which is the model in the app.
-- **Ready-made code:** FastAPI, Uvicorn, openpyxl, python-multipart, uv, pytest, promptfoo and Playwright. The Barlow font loads from Google Fonts.
+- **Ready-made code:** FastAPI, Uvicorn, openpyxl, python-multipart, uv, pytest, promptfoo and Playwright. The fonts, National Park and Libre Franklin, load from Google Fonts. Without internet, the page uses the computer's own fonts.

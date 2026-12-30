@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400..700&family=National+Park:wght@600..800&display=swap">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -16,8 +16,10 @@
   <p id="file"></p>
   <div id="actions"></div>
 </header>
-<form id="settings" hidden></form>
-<nav id="tabs" aria-label="Views" hidden></nav>
+<div id="controls">
+  <nav id="tabs" aria-label="Views" hidden></nav>
+  <form id="settings" hidden></form>
+</div>
 <p id="message" role="status" aria-live="polite" hidden></p>
 <main id="main"></main>
 <input id="picker" type="file" accept=".xlsx" hidden>
