@@ -29,7 +29,7 @@ The model is a 17 GB download. It was tested on a graphics card with 24 GB of me
 ## The steps
 
 1. **Load the Excel file.**
-2. **See what is overdue**, by project or by person. Each row shows the days late and how many reminders were sent. Click a row to see the last and next reminder dates. A label shows how firm the next reminder should be: friendly, firm or escalate. If someone has no email address, the opened row says to phone them. Two closed boxes beside the table open with a click: "Needs a person" lists what the file does not say clearly enough, and the other lists what is due in the next 3 days. The number of days comes from "Heads-up window (days)" in the Settings tab, and that box is hidden if the row is missing.
+2. **See what is overdue**, by project or by person. Each row shows the days late, how many reminders were sent and when the next one is due. Click a row to see the date of the last one. A label shows how firm the next reminder should be: friendly, firm or escalate. If someone has no email address, the row says to phone them instead. Two closed boxes beside the table open with a click: "Needs a person" lists what the file does not say clearly enough, and the other lists what is due in the next 3 days. The number of days comes from "Heads-up window (days)" in the Settings tab, and that box is hidden if the row is missing.
 3. **Write the emails.** Friendly and firm emails appear side by side, with the escalations below. The list on the left jumps to a person. Each email shows its six checks, and the reason if one fails.
 4. **Approve an email**, or edit it first. Then **mark an item received** and it leaves the list. **Undo** in the message bar takes that back until your next action.
 

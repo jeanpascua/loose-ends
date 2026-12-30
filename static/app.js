@@ -114,26 +114,24 @@ function drawSettings() {
   };
 }
 
-/* When the last reminder went out and when the next one is due. Only a waiting item has a next date still to come. */
+/* When the last reminder went out, and what happens next. Every row in the table shows a next line. */
 function reminders(item) {
   const short = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric", year: iso.slice(0, 4) === state.settings.today.slice(0, 4) ? undefined : "numeric" });
-  let next = "Next due now";
-  const person = state.people.find((p) => p.name === item.person);
-  if (item.stage === "held") next = "Next on hold";
-  else if (person && !person.email) next = "No email, phone them";
+  const hasEmail = [...state.items.filter((i) => i.person === item.person), ...state.contacts.filter((c) => c.name === item.person)].some((x) => x.email);
+  let next = "Next: today";
+  if (item.stage === "held") next = "Next: on hold";
+  else if (!hasEmail) next = "No email, phone them";
   else if (item.stage === "wait") {
     const day = new Date(item.last + "T12:00:00Z");
     day.setUTCDate(day.getUTCDate() + state.settings.days_between);
-    next = `Next ${short(day.toISOString().slice(0, 10))}`;
+    next = `Next: ${short(day.toISOString().slice(0, 10))}`;
   }
-  return { last: item.last ? `Last ${short(item.last)}` : "No reminder yet", next };
+  return { last: item.last ? `Last reminder: ${short(item.last)}` : "No reminder sent yet", next };
 }
-/* A click anywhere on the row opens the reminder dates. The title is a real button, so the keyboard can do it too. */
+/* A click anywhere on the row opens the last reminder date. The title is a real button, so the keyboard can do it too. */
 function lateRow(item) {
   const { last, next } = reminders(item);
-  // Under the count the line breaks before the date, never inside it.
-  const nextReminder = next.replace(/^Next (.+)/, (_, date) => `Next reminder ${date.replaceAll(" ", "\u00a0")}`);
-  const dates = h("div", { className: "sub dates", id: `dates-${item.id}`, hidden: !opened.has(item.id) }, `Reminders: ${last}. ${next}.`);
+  const dates = h("div", { className: "sub dates", id: `dates-${item.id}`, hidden: !opened.has(item.id) }, last);
   const title = h("button", { className: "title", "aria-expanded": String(opened.has(item.id)), "aria-controls": dates.id }, item.title);
   const toggle = (event) => {
     if (event.target.closest(".act") || (event.target !== title && String(getSelection()))) return;
@@ -146,7 +144,7 @@ function lateRow(item) {
     h("td", { className: "who" }, group === "project" ? [item.person, h("div", { className: "sub" }, item.org || "")] : item.project),
     h("td", { className: "due" }, niceDate(item.due)),
     h("td", { className: "late" }, h("b", {}, item.late)),
-    h("td", { className: "sent-count" }, h("span", {}, item.sent), item.stage === "wait" && h("div", { className: "sub" }, nextReminder)),
+    h("td", { className: "sent-count" }, h("span", {}, `${item.sent} sent`), h("div", { className: "sub" }, next)),
     h("td", { className: "at" }, h("span", { className: `stage ${item.stage}` }, STAGES[item.stage])),
     h("td", { className: "act" }, h("button", { className: "plain", "aria-label": `Mark received: ${item.title}`, onclick: async (event) => {
       const button = event.currentTarget;
@@ -170,7 +168,7 @@ function overdue() {
           .filter(([stage, n]) => n || stage !== "held").map(([stage, n]) => h("span", {}, h("span", { className: `stage ${stage}` }, STAGES[stage]), ` ${n}`))),
         h("div", { className: "toggle" }, toggle("project", "By project"), toggle("person", "By person"))),
       late.length > 0 && h("table", {},
-        h("thead", {}, h("tr", {}, ["Item", group === "project" ? "Waiting on" : "Project", "Due date", "Days late", "Reminders sent", "Stage"].map((label) =>
+        h("thead", {}, h("tr", {}, ["Item", group === "project" ? "Waiting on" : "Project", "Due date", "Days late", "Reminders", "Stage"].map((label) =>
           h("th", { scope: "col", className: /^(Days|Reminders)/.test(label) ? "number" : "" }, label)), h("th", { scope: "col" }, h("span", { className: "unseen" }, "Mark received")))),
         names.map((name) => h("tbody", {},
           h("tr", { className: "group" }, h("th", { scope: "rowgroup", colSpan: 7 }, name + " ",
