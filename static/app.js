@@ -12,7 +12,8 @@ const EXAMPLES = [
 let state = { loaded: false };
 let view = "overdue", group = "project";
 const picked = {}, editing = {}, confirmed = {}, form = { person: "", text: "" };
-let busy = false;
+let busy = false, settingsOpen = false;
+const opened = new Set(), boxes = { flags: false, soon: false }; // what the person has opened on the Overdue page
 
 function h(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -73,7 +74,9 @@ function draw() {
     h("button", { className: "plain", onclick: () => $("picker").click() }, "Load Excel file"),
     h("button", { className: "main", onclick: () => { location.href = "/api/export"; } }, "Save updated Excel file"),
   ] : []));
-  $("tabs").hidden = $("settings").hidden = !state.loaded;
+  $("tabs").hidden = $("settings-button").hidden = !state.loaded;
+  $("settings").hidden = !state.loaded || !settingsOpen;
+  $("settings-button").setAttribute("aria-expanded", String(settingsOpen));
   if (!state.loaded) return $("main").replaceChildren(start());
   if (!$("settings").contains(document.activeElement)) drawSettings();
   const count = { overdue: state.items.filter((i) => i.overdue).length, emails: state.people.filter((p) => !p.blocked).length,
@@ -100,15 +103,18 @@ function drawSettings() {
   const before = h("input", { type: "number", min: 1, max: 20, value: s.before_escalation, required: true, "aria-label": "Reminders before escalation" });
   $("settings").replaceChildren(h("label", {}, "Today is ", today), h("label", {}, "Remind every ", between, " days"),
     h("label", {}, "Escalate after ", before, " reminders"), h("button", { type: "submit", className: "plain" }, "Save settings"));
-  $("settings").onsubmit = (event) => {
+  $("settings").onsubmit = async (event) => {
     event.preventDefault();
     document.activeElement.blur();
-    call("/api/settings", { today: today.value, days_between: +between.value, before_escalation: +before.value },
-      "Settings saved. The lists below now use them.");
+    if (!await call("/api/settings", { today: today.value, days_between: +between.value, before_escalation: +before.value },
+      "Settings saved. The lists below now use them.")) return;
+    settingsOpen = false;
+    draw();
+    $("settings-button").focus();
   };
 }
 
-/* Last and next reminder, one line each. Only a waiting item has a next date still to come. */
+/* When the last reminder went out and when the next one is due. Only a waiting item has a next date still to come. */
 function reminders(item) {
   const short = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric", year: iso.slice(0, 4) === state.settings.today.slice(0, 4) ? undefined : "numeric" });
   let next = "Next due now";
@@ -120,18 +126,25 @@ function reminders(item) {
     day.setUTCDate(day.getUTCDate() + state.settings.days_between);
     next = `Next ${short(day.toISOString().slice(0, 10))}`;
   }
-  return [item.last && h("div", {}, `Last ${short(item.last)}`), h("div", { className: next.startsWith("No email") ? "phone" : "" }, next)];
+  return { last: item.last ? `Last ${short(item.last)}` : "No reminder yet", next };
 }
-/* The bar compares items with each other: the latest one fills it. */
-function lateRow(item, longest) {
-  const bar = h("i", {});
-  bar.style.width = `${100 * item.late / longest}%`;
-  return h("tr", { className: "item" },
-    h("td", { className: "what" }, h("div", { className: "title" }, item.title), item.blocking && h("div", { className: "sub" }, `Holding up: ${item.blocking}`), item.stage === "held" && h("div", { className: "sub" }, `${item.reason}.`)),
+/* A click anywhere on the row opens the reminder dates. The title is a real button, so the keyboard can do it too. */
+function lateRow(item) {
+  const { last, next } = reminders(item);
+  const dates = h("div", { className: "sub dates", id: `dates-${item.id}`, hidden: !opened.has(item.id) }, `Reminders: ${last}. ${next}.`);
+  const title = h("button", { className: "title", "aria-expanded": String(opened.has(item.id)), "aria-controls": dates.id }, item.title);
+  const toggle = (event) => {
+    if (event.target.closest(".act") || (event.target !== title && String(getSelection()))) return;
+    dates.hidden = !dates.hidden;
+    title.setAttribute("aria-expanded", String(!dates.hidden));
+    if (dates.hidden) opened.delete(item.id); else opened.add(item.id);
+  };
+  return h("tr", { className: "item", onclick: toggle },
+    h("td", { className: "what" }, title, item.blocking && h("div", { className: "sub" }, `Holding up: ${item.blocking}`), item.stage === "held" && h("div", { className: "sub" }, `${item.reason}.`), dates),
     h("td", { className: "who" }, group === "project" ? [item.person, h("div", { className: "sub" }, item.org || "")] : item.project),
     h("td", { className: "due" }, niceDate(item.due)),
-    h("td", { className: "late" }, h("div", {}, h("span", { className: "track", "aria-hidden": "true" }, bar), h("b", {}, item.late))),
-    h("td", { className: "sent-count" }, h("div", { className: "pair" }, h("span", {}, item.sent), h("div", { className: "sub" }, reminders(item)))),
+    h("td", { className: "late" }, h("b", {}, item.late)),
+    h("td", { className: "sent-count" }, h("span", {}, item.sent), item.stage === "wait" && h("div", { className: "sub" }, next)),
     h("td", { className: "at" }, h("span", { className: `stage ${item.stage}` }, STAGES[item.stage])),
     h("td", { className: "act" }, h("button", { className: "plain", "aria-label": `Mark received: ${item.title}`, onclick: async (event) => {
       const button = event.currentTarget;
@@ -143,7 +156,6 @@ function lateRow(item, longest) {
 
 function overdue() {
   const late = state.items.filter((i) => i.overdue).sort((a, b) => b.late - a.late);
-  const longest = Math.max(1, ...late.map((i) => i.late));
   const groups = new Map();
   for (const item of late) groups.set(item[group], [...(groups.get(item[group]) || []), item]);
   const names = [...groups.keys()].sort(group === "project" ? undefined : (a, b) => groups.get(b)[0].late - groups.get(a)[0].late);
@@ -156,35 +168,41 @@ function overdue() {
           .filter(([stage, n]) => n || stage !== "held").map(([stage, n]) => h("span", {}, h("span", { className: `stage ${stage}` }, STAGES[stage]), ` ${n}`))),
         h("div", { className: "toggle" }, toggle("project", "By project"), toggle("person", "By person"))),
       late.length > 0 && h("table", {},
-        h("thead", {}, h("tr", {}, ["Item", group === "project" ? "Waiting on" : "Project", "Due date", "Days late", "Reminders sent", "Stage", "Mark received"].map((label) =>
-          h("th", { scope: "col", className: /^(Days|Reminders)/.test(label) ? "number" : "" }, label)))),
+        h("thead", {}, h("tr", {}, ["Item", group === "project" ? "Waiting on" : "Project", "Due date", "Days late", "Reminders sent", "Stage"].map((label) =>
+          h("th", { scope: "col", className: /^(Days|Reminders)/.test(label) ? "number" : "" }, label)), h("th", { scope: "col" }, h("span", { className: "unseen" }, "Mark received")))),
         names.map((name) => h("tbody", {},
           h("tr", { className: "group" }, h("th", { scope: "rowgroup", colSpan: 7 }, name + " ",
             h("span", {}, group === "person" ? `${groups.get(name)[0].org}, ${groups.get(name).length} overdue` : `${groups.get(name).length} overdue`))),
-          groups.get(name).map((item) => lateRow(item, longest)))))),
-    h("aside", {}, dueSoon(), flags()));
+          groups.get(name).map((item) => lateRow(item)))))),
+    h("aside", {}, flags(), dueSoon()));
+}
+
+/* A closed box on the right: title and count, opened with a click or Enter. */
+function box(key, title, count, ...inside) {
+  return h("details", { className: key, open: boxes[key], ontoggle: (event) => { boxes[key] = event.target.open; } },
+    h("summary", {}, h("h2", {}, `${title} (${count})`)), inside);
 }
 
 /* A look ahead only. These items are not late, so nothing is written or counted for them. */
 function dueSoon() {
   const days = state.settings.heads_up;
   if (!days) return null;
-  return h("section", { className: "soon" }, h("h2", {}, `Due in the next ${plural(days, "day")}`),
+  return box("soon", `Due in the next ${plural(days, "day")}`, state.soon.length,
     state.soon.length ? h("ul", {}, state.soon.map(itemOf).map((item) => h("li", {},
       h("strong", {}, item.title), h("div", { className: "sub" }, `${item.person}, ${item.project}`), h("div", { className: "sub" }, `Due ${niceDate(item.due)}`))))
       : h("p", {}, "Nothing is due in this time."));
 }
 
 function flags() {
-  const box = h("section", {}, h("h2", {}, "Needs a person"),
+  const list = box("flags", "Needs a person", state.flags.length,
     state.flags.length ? h("p", { className: "quiet" }, "The file does not say enough here, so the tool asks and does not guess.") : h("p", {}, "No problems found in the file."));
   for (const flag of state.flags) {
     const item = flag.item && itemOf(flag.item);
-    box.append(h("div", { className: "flag" },
+    list.append(h("div", { className: "flag" },
       h("p", {}, h("strong", {}, item ? item.title || item.id : flag.person), item ? `, ${flag.person}` : ""),
       h("p", {}, flag.text), fix(flag, item)));
   }
-  return box;
+  return list;
 }
 function fix(flag, item) {
   const field = (label, props) => { const input = h("input", props); return [h("label", {}, label, input), input]; };
@@ -332,6 +350,7 @@ function sent() {
           h("pre", {}, m.body))))) : h("p", {}, "Nothing approved yet."));
 }
 
+$("settings-button").addEventListener("click", () => { settingsOpen = !settingsOpen; draw(); });
 $("picker").addEventListener("change", (event) => {
   const file = event.target.files[0];
   if (!file) return;
@@ -339,6 +358,7 @@ $("picker").addEventListener("change", (event) => {
   const data = new FormData();
   data.append("file", file);
   view = "overdue";
+  opened.clear();
   call("/api/upload", data, `Loaded ${file.name}.`);
   event.target.value = "";
 });
