@@ -157,7 +157,7 @@ function lay(points, step, half) {
 }
 /* The cord never doubles back, so its end always sits exactly on the number of days late. It gets looser towards the end. */
 function cord(stage, from, to, middle, seed, loose = 1) {
-  const length = to - from, points = [], frayed = stage === "escalate", stop = frayed ? length - 15 : length;
+  const length = to - from, points = [], frayed = stage === "escalate", tail = frayed ? Math.min(15, length / 2) : 0, stop = length - tail;
   for (let s = 0; s <= stop; s += 1.5) {
     const slack = loose * Math.min(1, s / 40) * (5 + 9 * s / Math.max(length, 180));
     points.push([from + s, middle + slack * (0.8 * Math.sin(s / 19 + seed) + 0.4 * Math.sin(s / 10.5 + seed * 2.3))]);
@@ -165,14 +165,16 @@ function cord(stage, from, to, middle, seed, loose = 1) {
   const d = "M" + points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L"), [x, y] = points.at(-1);
   const parts = [svg("path", { class: "cord", d })];
   if (stage === "firm" || frayed) parts.push(svg("path", { class: "twist", d: lay(points, 7.5, 3.6) }));
-  if (frayed) parts.push(svg("path", { class: "strand", d: `M${x - 2} ${y}q9 -1 17 -13M${x - 2} ${y}q10 2 17 -3M${x - 2} ${y}q8 2 15 11` }));
+  if (frayed) parts.push(svg("path", { class: "strand", transform: `translate(${x} ${y}) scale(${tail / 15})`, d: "M-2 0q9 -1 17 -13M-2 0q10 2 17 -3M-2 0q8 2 15 11" }));
   return svg("g", { class: "string" }, ...parts);
 }
 const swatch = (stage) => svg("svg", { class: "swatch", viewBox: "0 0 84 30", "aria-hidden": "true" }, cord(stage, 4, 70, 15, 5.6, 1.5));
+/* Days between the marks on the scale, wide enough that their labels never touch. */
+const markEvery = (longest) => [10, 20, 50, 100, 200, 500].find((days) => days >= longest * 0.27) || Math.ceil(longest / 3);
 function thread(item, longest) {
   const share = item.late / longest, end = NAIL + REACH * share, seed = (Number(item.id.replace(/\D/g, "")) || 0) % 7;
-  const ticks = [];
-  for (let day = 10; day <= longest; day += 10) ticks.push(svg("path", { class: "tick", d: `M${NAIL + REACH * day / longest} 0V64` }));
+  const ticks = [], every = markEvery(longest);
+  for (let day = every; day <= longest; day += every) ticks.push(svg("path", { class: "tick", d: `M${NAIL + REACH * day / longest} 0V64` }));
   const drawing = svg("svg", { viewBox: `0 0 ${LANE} 64`, "aria-hidden": "true" }, ...ticks, cord(item.stage, NAIL, end, 32, seed),
     svg("path", { class: "post", d: `M${NAIL} 0V64` }), svg("circle", { class: "nail", cx: NAIL, cy: 32, r: 7 }), svg("circle", { class: "head", cx: NAIL - 2, cy: 30, r: 2.2 }));
   const tag = h("p", { className: "tag" }, h("b", {}, plural(item.late, "day")), h("span", {}, STAGES[item.stage]));
@@ -180,9 +182,9 @@ function thread(item, longest) {
   return h("div", { className: "thread" }, drawing, tag);
 }
 function scale(longest) {
-  const marks = [h("span", { className: "zero" }, "Due date")];
-  for (let day = 10; day <= longest; day += 10) marks.push(h("span", {}, `${day} days late`));
-  marks.forEach((mark, i) => { mark.style.left = `${(NAIL + REACH * i * 10 / longest) / LANE * 100}%`; });
+  const marks = [h("span", { className: "zero" }, "Due date")], every = markEvery(longest);
+  for (let day = every; day <= longest; day += every) marks.push(h("span", {}, `${day} days late`));
+  marks.forEach((mark, i) => { mark.style.left = `${(NAIL + REACH * i * every / longest) / LANE * 100}%`; });
   return h("div", { className: "scale", "aria-hidden": "true" }, h("div", {}, marks));
 }
 

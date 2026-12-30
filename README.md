@@ -29,7 +29,7 @@ The model is a 17 GB download. It was tested on a graphics card with 24 GB of me
 ## The steps
 
 1. **Load the Excel file.**
-2. **See what is overdue**, by project or by person. Each item is drawn as a loose thread: the longer the thread, the later the item. The thread also shows the reminder stage: plain blue for friendly, twisted orange for firm, twisted pink with a frayed end for escalate.
+2. **See what is overdue**, by project or by person. Each item is drawn as a loose thread: the longer the thread, the later the item. The kind of thread shows how firm the next reminder should be: plain blue for friendly, twisted orange for firm, twisted pink with a frayed end for escalate.
 3. **Write the emails.** Friendly and firm emails appear side by side, with the escalations below. The list on the left jumps to a person.
 4. **Approve an email**, or edit it first. Then **mark an item received** and it leaves the list.
 
@@ -69,7 +69,7 @@ The quoted words must really be in the reply and must name the item. If they fit
 
 ## The difficult cases in the file
 
-- **Avery Stone** owes four items at three different stages, asked for by two people. They get one email, written at the highest stage. Items the other person asked for are marked.
+- **Avery Stone** owes four items at three different stages, asked for by two people. They get one email, written at the highest stage, with their escalation contact copied. Items the other person asked for are marked.
 - **Omar Haddad and Wesley Tan** are ready to escalate but have no escalation contact. The email goes to them alone, and the screen asks who to copy.
 - **Felix Arsenault** has no email address. No email is written, and the screen says to phone them.
 - **One item is due before it was requested, and one has no due date.** Both are left out of the emails until someone corrects the dates.
