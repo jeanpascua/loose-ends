@@ -103,7 +103,7 @@ The emails are scored by the app's own checks, so that row does not prove that t
 - "I'll send the unit mix once the markup is approved." It should say that they need something from us. The AI said "no clear date".
 - "You will have the unit area schedule on February 30." It should be marked for review because the date does not exist. The AI said "no clear date" and did not mention the odd date.
 
-**A mistake found by using the app.** A reply said "The groundwater addendum is not finished". That item was already marked received, so the AI attached the sentence to the only item the person still owed, a test pit proposal. No check caught it. Now the quoted words must name the item, and this reply is part of the test set.
+**A mistake found by using the app.** A reply said "The groundwater addendum is not finished". That item was already marked received, so the AI attached the sentence to the only item the person still owed, a test pit proposal. No check caught it. This is fixed: the quoted words must now name the item, and this reply is part of the test set.
 
 ## What is made up or simulated
 
