@@ -1,6 +1,8 @@
 # Loose Ends
 
-Hackathon entry for the Outstanding Items Chaser project.
+Built solo in 24 hours for a hackathon, for the Outstanding Items Chaser project.
+
+[Watch the demo video](https://youtu.be/RgVLq9wINoc)
 
 **The problem.** A project manager runs several projects and waits on dozens of people for drawings, reports and approvals. Finding out who is late, who was already reminded and who needs a tougher email is slow, and chasing them is easy to forget.
 
